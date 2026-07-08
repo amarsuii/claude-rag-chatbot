@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocuClaude - Premium RAG Chatbot</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Marked.js for Markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- PDF.js for client-side PDF parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">
+            <i data-lucide="brain-circuit"></i>
+          </div>
+          <span class="logo-text">DocuClaude</span>
+        </div>
+      </div>
+
+      <!-- Settings Section -->
+      <div class="sidebar-section">
+        <h3 class="section-title"><i data-lucide="sliders"></i> Settings</h3>
+        
+        <div class="form-group">
+          <label for="api-key">Anthropic API Key</label>
+          <div class="password-input-container">
+            <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+            <button type="button" id="toggle-api-key" class="icon-btn">
+              <i data-lucide="eye"></i>
+            </button>
+          </div>
+          <span class="field-help">Saved locally in your browser. Or configure server <code>.env</code>.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="model-select">Claude Model</label>
+          <select id="model-select">
+            <option value="claude-3-5-sonnet-20240620" selected>Claude 3.5 Sonnet</option>
+            <option value="claude-3-5-haiku-20241022">Claude 3.5 Haiku</option>
+            <option value="claude-3-opus-20240229">Claude 3 Opus</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Document Section -->
+      <div class="sidebar-section docs-section">
+        <h3 class="section-title"><i data-lucide="folder-open"></i> Knowledge Base</h3>
+        
+        <!-- Upload Box -->
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" multiple accept=".txt,.md,.pdf,.json,.csv" style="display: none;">
+          <div class="upload-content">
+            <i data-lucide="cloud-upload" class="upload-icon"></i>
+            <p class="upload-main-text">Drag & drop files here</p>
+            <p class="upload-sub-text">TXT, MD, PDF, JSON, CSV (Max 10MB)</p>
+            <button type="button" class="btn btn-secondary btn-sm" id="select-files-btn">Browse Files</button>
+          </div>
+        </div>
+
+        <!-- Document List -->
+        <div class="document-list-container">
+          <div class="document-list-header">
+            <span>Indexed Documents</span>
+            <span class="doc-count" id="doc-count">0</span>
+          </div>
+          <div class="document-list" id="document-list">
+            <!-- Dynamic elements will be inserted here -->
+            <div class="empty-docs-state">
+              <i data-lucide="file-text"></i>
+              <p>No documents uploaded yet</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="indexing-status" id="indexing-status">
+          <span class="status-indicator status-idle"></span>
+          <span class="status-text">System Idle</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-workspace">
+      <!-- Top Nav -->
+      <header class="top-nav">
+        <div class="nav-title-area">
+          <h2 class="chat-title">Enterprise Knowledge Assistant</h2>
+          <p class="chat-subtitle">Ask questions based on your loaded documents</p>
+        </div>
+        <div class="nav-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="clear-chat-btn">
+            <i data-lucide="trash-2"></i> Clear Chat
+          </button>
+        </div>
+      </header>
+
+      <!-- Chat Messages Area -->
+      <div class="chat-messages-container" id="chat-messages">
+        <!-- Welcome Screen -->
+        <div class="welcome-screen" id="welcome-screen">
+          <div class="welcome-badge">Powered by Claude RAG</div>
+          <h1 class="welcome-title">What would you like to discover today?</h1>
+          <p class="welcome-lead">Upload your business docs, guides, or specifications, and Claude will assist you with context-aware responses and exact citations.</p>
+          
+          <div class="suggestion-grid">
+            <div class="suggestion-card" data-prompt="Summarize the main points of the loaded documents.">
+              <div class="card-icon"><i data-lucide="sparkles"></i></div>
+              <h4>Generate Summary</h4>
+              <p>Get a high-level overview and key takeaway bullets from your files.</p>
+            </div>
+            <div class="suggestion-card" data-prompt="Are there any conflicting guidelines or requirements in these docs?">
+              <div class="card-icon"><i data-lucide="shield-alert"></i></div>
+              <h4>Compliance Check</h4>
+              <p>Scan documents for contradictions or compliance discrepancies.</p>
+            </div>
+            <div class="suggestion-card" data-prompt="Draft a FAQ list based on these documents.">
+              <div class="card-icon"><i data-lucide="help-circle"></i></div>
+              <h4>Create FAQs</h4>
+              <p>Extract common questions and compile exact matching answers.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Area -->
+      <footer class="chat-input-area">
+        <form class="input-form" id="chat-form">
+          <div class="input-container">
+            <textarea id="message-input" placeholder="Ask a question about your documents..." rows="1" required></textarea>
+            <button type="submit" class="send-btn" id="send-btn" disabled>
+              <i data-lucide="send"></i>
+            </button>
+          </div>
+        </form>
+        <div class="input-footer-info">
+          Claude will retrieve matching content from your documents to formulate accurate answers.
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
